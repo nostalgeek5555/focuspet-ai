@@ -11,9 +11,10 @@ export const config = {
      * - / (landing page, public)
      * - /login, /register (auth pages)
      * - /api/auth/* (Auth.js API routes)
+     * - /api/stripe/* (Stripe webhooks — validated by STRIPE_WEBHOOK_SECRET, not session)
      * - /_next/* (Next.js internals)
      * - /favicon.ico, /public files
      */
-    "/((?!$|login|register|api/auth|_next|favicon|public|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!$|login|register|api/auth|api/stripe|_next|favicon|public|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
