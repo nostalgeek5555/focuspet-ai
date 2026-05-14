@@ -1211,7 +1211,31 @@ In `ToastContainer.tsx`, replace each toast div:
 
 - [ ] **Step 4: Add aria-busy to Button loading state**
 
-Read `components/ui/Button.tsx` to find the loading state. Add `aria-busy={loading}` to the button element, and add `aria-label="Loading"` to the spinner element.
+In `components/ui/Button.tsx`, replace the `<button>` element opening tag and the loading branch:
+
+```tsx
+    <button
+      aria-busy={loading}
+      disabled={disabled || loading}
+      className={cn(
+        "font-extrabold transition-all active:scale-[.98] disabled:cursor-not-allowed",
+        VARIANTS[variant],
+        SIZES[size],
+        className
+      )}
+      {...props}
+    >
+      {loading ? (
+        <span className="flex items-center justify-center gap-2">
+          <span aria-hidden="true" className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <span className="sr-only">Loading</span>
+          Loading...
+        </span>
+      ) : (
+        children
+      )}
+    </button>
+```
 
 - [ ] **Step 5: Commit**
 
@@ -1236,20 +1260,34 @@ Read `store/index.ts` and add:
 export type { SessionReward } from "@/types";
 ```
 
-- [ ] **Step 2: Clarify middleware comment**
+- [ ] **Step 2: Fix middleware — exclude /api/stripe/webhook from auth matcher**
 
-In `middleware.ts`, find the matcher config or the section that allows `/api/stripe/webhook` through. Add a comment:
+The current matcher intercepts ALL `/api/*` routes except `/api/auth/*`. Stripe sends POST requests to `/api/stripe/webhook` without cookies; the Auth.js middleware returns a 307 redirect, causing all webhooks to fail silently.
+
+In `middleware.ts`, add `api/stripe` to the negative lookahead:
 
 ```typescript
-// /api/stripe/webhook is intentionally public — Stripe sends events without session cookies.
-// The route validates the request using STRIPE_WEBHOOK_SECRET (constructWebhookEvent).
+export const config = {
+  matcher: [
+    /*
+     * Match all paths EXCEPT:
+     * - / (landing page, public)
+     * - /login, /register (auth pages)
+     * - /api/auth/* (Auth.js API routes)
+     * - /api/stripe/* (Stripe webhooks — validated by STRIPE_WEBHOOK_SECRET, not session)
+     * - /_next/* (Next.js internals)
+     * - /favicon.ico, /public files
+     */
+    "/((?!$|login|register|api/auth|api/stripe|_next|favicon|public|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
+};
 ```
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add store/index.ts middleware.ts
-git commit -m "refactor: re-export SessionReward from store; clarify webhook public route comment"
+git commit -m "fix(middleware): exclude /api/stripe/* from auth matcher so webhooks reach the handler"
 ```
 
 ---
