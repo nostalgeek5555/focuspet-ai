@@ -1,7 +1,7 @@
 "use client";
 // app/(app)/coach/CoachClient.tsx
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { Stage } from "@prisma/client";
 import PetSVG from "@/components/pet/PetSVG";
@@ -43,7 +43,7 @@ export default function CoachClient({ petId, petStage, petName, level, streak }:
   const [planGoal, setPlanGoal] = useState("Finish GDD Zone 6 by Friday");
   const [planLoading, setPlanLoading] = useState(false);
 
-  async function loadPlan(goal = planGoal) {
+  async function loadPlan(goal = planGoal, signal?: AbortSignal) {
     setPlanLoading(true);
     setPlan(null);
     try {
@@ -51,43 +51,51 @@ export default function CoachClient({ petId, petStage, petName, level, streak }:
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ goal }),
+        signal,
       });
       const data = await res.json();
       if (data.plan) setPlan(data.plan);
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") console.error(e);
     } finally {
       setPlanLoading(false);
     }
   }
 
-  useEffect(() => { loadPlan(); }, []); // eslint-disable-line
+  useEffect(() => {
+    const controller = new AbortController();
+    // Load plan once on mount with initial planGoal value
+    loadPlan(planGoal, controller.signal);
+    return () => controller.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // intentional empty deps: load once on mount
 
   // ── Chat state ────────────────────────────────────────────────
   const [messages,   setMessages]   = useState<Message[]>([]);
   const [chatInput,  setChatInput]  = useState("");
   const [chatBusy,   setChatBusy]   = useState(false);
-  const [chatInited, setChatInited] = useState(false);
+  const chatInitedRef = useRef(false);
   const msgsEndRef = useRef<HTMLDivElement>(null);
 
   function scrollToBottom() {
     msgsEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }
 
-  async function initChat() {
-    if (chatInited) return;
-    setChatInited(true);
+  const initChat = useCallback(() => {
+    if (chatInitedRef.current) return;
+    chatInitedRef.current = true;
     const greetings: Record<number, string> = {
       1: `Hey there! 🐻 Ready to make today count? You're on Level ${level} with a ${streak}-day streak — let's build on that!`,
       2: `YOOO — ${streak}-day streak!! 🐰🔥 Don't break it today, let's go!!!`,
       3: `Hey. 🦊 Level ${level}, ${streak} days in. Want to go deep today?`,
       4: `Heyy! 🐼 Fun maths: 3 sessions today = +120 coins. Let's stack those rewards!`,
     };
-    const greeting = greetings[petId] ?? greetings[1];
-    setMessages([{ role: "assistant", content: greeting }]);
-  }
+    setMessages([{ role: "assistant", content: greetings[petId] ?? greetings[1] }]);
+  }, [petId, level, streak]);
 
   useEffect(() => {
     if (tab === "chat") initChat();
-  }, [tab]); // eslint-disable-line
+  }, [tab, initChat]);
 
   useEffect(() => { scrollToBottom(); }, [messages]);
 
