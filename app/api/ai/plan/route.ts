@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       goal,
     });
 
-    const prompt = `${ctx}. Create a 5-day weekly plan for: "${goal}". Peak focus 8-10 AM, avoid Tue 3-5 PM. Return ONLY a valid JSON array of exactly 5 objects: [{"day":"Mon","sessions":2,"duration":25,"task":"Task name"}]. No markdown, no explanation.`;
+    const prompt = `${ctx}. Create a 5-day weekly plan optimized for the user's goal. Peak focus 8-10 AM, avoid Tue 3-5 PM. Return ONLY a valid JSON array of exactly 5 objects: [{"day":"Mon","sessions":2,"duration":25,"task":"Task name"}]. No markdown, no explanation.`;
 
     const raw = await complete(
       [{ role: "user", content: prompt }],
