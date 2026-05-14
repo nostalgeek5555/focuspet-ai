@@ -31,14 +31,17 @@ export default function InsightsClient({
   const [summary, setSummary] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     fetch("/api/ai/insights", {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ type: "weekly", sessions: weekSessionCount, totalMin: totalWeekMin }),
+      signal:  controller.signal,
     })
       .then((r) => r.json())
       .then((d) => setSummary(d.insight ?? null))
-      .catch(() => null);
+      .catch((e) => { if (e.name !== "AbortError") console.error(e); });
+    return () => controller.abort();
   }, [weekSessionCount, totalWeekMin]);
 
   const maxHeat = Math.max(...heatmap, 1);

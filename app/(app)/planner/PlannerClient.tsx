@@ -7,9 +7,11 @@ import Link from "next/link";
 import type { WeekPlanDay } from "@/types";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { usePetStore } from "@/store";
 
 export default function PlannerClient() {
   const router = useRouter();
+  const petName = usePetStore((s) => s.pet?.name ?? "Minty");
   const [goal,     setGoal]     = useState("");
   const [deadline, setDeadline] = useState("");
   const [plan,     setPlan]     = useState<WeekPlanDay[] | null>(null);
@@ -64,7 +66,7 @@ export default function PlannerClient() {
         <div className="rounded-2xl bg-gradient-to-r from-[#F0E8FF] to-[#DBEAFE] p-4">
           <p className="text-[11px] font-extrabold text-purple-700 mb-1">🧠 AI SCHEDULE GENERATOR</p>
           <p className="text-[12px] text-purple-600 font-medium leading-relaxed">
-            Tell Minty your goal and she&apos;ll build an optimised daily plan based on your focus patterns.
+            Tell {petName} your goal and she&apos;ll build an optimised daily plan based on your focus patterns.
           </p>
         </div>
 
@@ -104,7 +106,7 @@ export default function PlannerClient() {
             disabled={!goal.trim() || loading}
             loading={loading}
           >
-            {loading ? "Minty is planning..." : "Generate My Plan →"}
+            {loading ? `${petName} is planning...` : "Generate My Plan →"}
           </Button>
         </div>
 
