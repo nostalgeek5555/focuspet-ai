@@ -22,13 +22,14 @@ export default function BottomNav({ userId }: { userId: string }) {
   )?.href ?? "/home";
 
   return (
-    <nav className="flex bg-white border-t border-gray-100 pb-safe">
+    <nav role="navigation" aria-label="Main navigation" className="flex bg-white border-t border-gray-100 pb-safe">
       {NAV_ITEMS.map(({ href, label, Icon }) => {
         const isActive = activeTab === href;
         return (
           <Link
             key={href}
             href={href}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
               "flex-1 flex flex-col items-center gap-[3px] py-2 cursor-pointer transition-colors",
               isActive ? "text-teal-400" : "text-gray-300"

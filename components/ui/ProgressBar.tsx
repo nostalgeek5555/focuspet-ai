@@ -12,6 +12,10 @@ export default function ProgressBar({ value, color, height = 6, className }: Pro
   const pct = Math.min(100, Math.max(0, value));
   return (
     <div
+      role="progressbar"
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
       className={cn("rounded-full overflow-hidden bg-gray-100", className)}
       style={{ height }}
     >

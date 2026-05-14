@@ -15,8 +15,14 @@ export default function ToastContainer() {
         <div
           key={toast.id}
           onClick={() => dismissToast(toast.id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === "Escape") dismissToast(toast.id);
+          }}
+          role="alert"
+          aria-live="polite"
+          tabIndex={0}
           className={cn(
-            "pointer-events-auto mx-auto px-4 py-[10px] rounded-[20px] text-[12px] font-extrabold text-white whitespace-nowrap shadow-lg animate-fade-in cursor-pointer",
+            "pointer-events-auto mx-auto px-4 py-[10px] rounded-[20px] text-[12px] font-extrabold text-white whitespace-nowrap shadow-lg animate-fade-in cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/50",
             toast.color
               ? ""
               : toast.type === "error"

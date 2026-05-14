@@ -32,6 +32,7 @@ export default function Button({
 }: ButtonProps) {
   return (
     <button
+      aria-busy={loading}
       disabled={disabled || loading}
       className={cn(
         "font-extrabold transition-all active:scale-[.98] disabled:cursor-not-allowed",
@@ -43,7 +44,8 @@ export default function Button({
     >
       {loading ? (
         <span className="flex items-center justify-center gap-2">
-          <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <span aria-hidden="true" className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <span className="sr-only">Loading</span>
           Loading...
         </span>
       ) : (
