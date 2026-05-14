@@ -8,30 +8,30 @@ import type { ShopItem } from "@/types";
 
 const SHOP_ITEMS: Record<string, ShopItem[]> = {
   food: [
-    { id: "apple",   name: "Apple",   emoji: "🍎", price: 40,  category: "food", effect: { stat: "hunger",  delta: 15 } },
-    { id: "carrot",  name: "Carrot",  emoji: "🥕", price: 35,  category: "food", effect: { stat: "hunger",  delta: 10 } },
-    { id: "fish",    name: "Fish",    emoji: "🐟", price: 80,  category: "food", effect: { stat: "energy",  delta: 20 } },
-    { id: "cookie",  name: "Cookie",  emoji: "🍪", price: 60,  category: "food", effect: { stat: "mood",    delta: 15 } },
-    { id: "honey",   name: "Honey",   emoji: "🍯", price: 120, category: "food", effect: { stat: "mood",    delta: 25 } },
-    { id: "salad",   name: "Salad",   emoji: "🥗", price: 50,  category: "food", effect: { stat: "hygiene", delta: 20 } },
+    { id: "apple",   name: "Apple",   emoji: "🍎", price: 40,  category: "food", effect: { stat: "hunger",  delta: 15 }, access: "free" },
+    { id: "carrot",  name: "Carrot",  emoji: "🥕", price: 35,  category: "food", effect: { stat: "hunger",  delta: 10 }, access: "free" },
+    { id: "fish",    name: "Fish",    emoji: "🐟", price: 80,  category: "food", effect: { stat: "energy",  delta: 20 }, access: "free" },
+    { id: "cookie",  name: "Cookie",  emoji: "🍪", price: 60,  category: "food", effect: { stat: "mood",    delta: 15 }, access: "free" },
+    { id: "honey",   name: "Honey",   emoji: "🍯", price: 120, category: "food", effect: { stat: "mood",    delta: 25 }, access: "free" },
+    { id: "salad",   name: "Salad",   emoji: "🥗", price: 50,  category: "food", effect: { stat: "hygiene", delta: 20 }, access: "free" },
   ],
   accessories: [
-    { id: "bowtie",  name: "Bow Tie",  emoji: "🎀", price: 200, category: "accessory" },
-    { id: "tophat",  name: "Top Hat",  emoji: "🎩", price: 350, category: "accessory" },
-    { id: "glasses", name: "Glasses",  emoji: "🕶", price: 280, category: "accessory" },
-    { id: "crown",   name: "Crown",    emoji: "👑", price: 800, category: "accessory", isPremium: true },
+    { id: "bowtie",  name: "Bow Tie",  emoji: "🎀", price: 200, category: "accessory", access: "free"    },
+    { id: "tophat",  name: "Top Hat",  emoji: "🎩", price: 350, category: "accessory", access: "free"    },
+    { id: "glasses", name: "Glasses",  emoji: "🕶", price: 280, category: "accessory", access: "free"    },
+    { id: "crown",   name: "Crown",    emoji: "👑", price: 800, category: "accessory", access: "premium" },
   ],
   backgrounds: [
-    { id: "forest",  name: "Forest",   emoji: "🌲", price: 300, category: "background" },
-    { id: "beach",   name: "Beach",    emoji: "🏖", price: 300, category: "background" },
-    { id: "space",   name: "Space",    emoji: "🌌", price: 500, category: "background" },
-    { id: "garden",  name: "Garden",   emoji: "🌸", price: 280, category: "background" },
+    { id: "forest",  name: "Forest",   emoji: "🌲", price: 300, category: "background", access: "free" },
+    { id: "beach",   name: "Beach",    emoji: "🏖", price: 300, category: "background", access: "free" },
+    { id: "space",   name: "Space",    emoji: "🌌", price: 500, category: "background", access: "free" },
+    { id: "garden",  name: "Garden",   emoji: "🌸", price: 280, category: "background", access: "free" },
   ],
   special: [
-    { id: "lantern", name: "Lantern",  emoji: "🏮", price: 0,   category: "special", isFree: true },
-    { id: "elixir",  name: "Elixir",   emoji: "🧪", price: 350, category: "special", effect: { stat: "all", delta: 20 } },
-    { id: "xpboost", name: "XP Boost", emoji: "⭐", price: 400, category: "special", effect: { stat: "xp",  delta: 200 } },
-    { id: "charm",   name: "Charm",    emoji: "🔮", price: 180, category: "special" },
+    { id: "lantern", name: "Lantern",  emoji: "🏮", price: 0,   category: "special", access: "free" },
+    { id: "elixir",  name: "Elixir",   emoji: "🧪", price: 350, category: "special", effect: { stat: "all", delta: 20 }, access: "free" },
+    { id: "xpboost", name: "XP Boost", emoji: "⭐", price: 400, category: "special", effect: { stat: "mood", delta: 20 }, access: "free" },
+    { id: "charm",   name: "Charm",    emoji: "🔮", price: 180, category: "special", access: "free" },
   ],
 };
 
@@ -62,11 +62,11 @@ export default function ShopClient({ coins: initialCoins }: ShopClientProps) {
   const items        = SHOP_ITEMS[activeTab] ?? [];
 
   function handleBuy(item: ShopItem) {
-    if (item.isPremium) {
+    if (item.access === "premium") {
       showToast("👑 Unlock Premium to get " + item.name, "info", "#5B21B6");
       return;
     }
-    if (item.isFree) {
+    if (item.price === 0) {
       showToast(`✅ ${item.emoji} ${item.name} applied for free!`);
       return;
     }
@@ -124,14 +124,14 @@ export default function ShopClient({ coins: initialCoins }: ShopClientProps) {
                 {item.emoji}
               </div>
               <p className="text-[12px] font-bold text-gray-900 truncate">
-                {item.name}{item.isPremium ? " 👑" : ""}
+                {item.name}{item.access === "premium" ? " 👑" : ""}
               </p>
               <p
                 className={`text-[11px] font-extrabold mt-0.5 ${
-                  item.isFree ? "text-teal-400" : "text-[#F0B429]"
+                  item.price === 0 ? "text-teal-400" : "text-[#F0B429]"
                 }`}
               >
-                {item.isFree ? "FREE" : `🪙 ${item.price}`}
+                {item.price === 0 ? "FREE" : `🪙 ${item.price}`}
               </p>
             </button>
           ))}

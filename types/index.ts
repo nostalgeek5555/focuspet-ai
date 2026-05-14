@@ -54,7 +54,7 @@ export const PET_PROFILES: PetProfile[] = [
   },
   {
     id: 2, name: "Sakura", type: "Pink Bunny", emoji: "🐰", locked: true,
-    personality: "Streak Keeper", xpMult: 1.0, coinMult: 1.0, moodBoost: 1.3,
+    personality: "Streak Keeper", xpMult: 1.5, coinMult: 1.0, moodBoost: 1.0,
     tip: "Sakura gives +50% XP on streak days!",
   },
   {
@@ -134,12 +134,11 @@ export interface ShopItem {
   emoji:    string;
   price:    number;
   category: "food" | "accessory" | "background" | "special";
-  effect?:  {
-    stat:  keyof Pick<PetData, "hunger" | "mood" | "energy" | "hygiene"> | "all" | "xp";
+  effect?: {
+    stat:  keyof Pick<PetData, "hunger" | "mood" | "energy" | "hygiene"> | "all";
     delta: number;
   };
-  isPremium?: boolean;
-  isFree?:    boolean;
+  access: "free" | "premium";
 }
 
 // ─── API response shape ───────────────────────────────────────────────────────
