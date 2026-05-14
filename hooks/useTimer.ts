@@ -11,29 +11,26 @@ export function useTimer() {
   const nextTickAt  = useRef<number>(0);
 
   function startInterval() {
-    if (intervalRef.current) return;
-    nextTickAt.current = Date.now() + 1000;
-    intervalRef.current = setInterval(() => {
-      const drift = Date.now() - nextTickAt.current;
-      nextTickAt.current += 1000;
-      tick();
-      // Drift > 200ms: clear and reschedule to correct
-      if (drift > 200 && intervalRef.current) {
-        clearInterval(intervalRef.current);
+    if (intervalRef.current !== null) return;
+
+    function scheduleTick() {
+      const delay = Math.max(0, nextTickAt.current - Date.now());
+      intervalRef.current = setTimeout(() => {
+        if (intervalRef.current === null) return; // stopped
+        tick();
+        nextTickAt.current += 1000;
         intervalRef.current = null;
-        const correction = Math.max(0, 1000 - drift);
-        nextTickAt.current = Date.now() + correction;
-        intervalRef.current = setInterval(() => {
-          nextTickAt.current += 1000;
-          tick();
-        }, correction);
-      }
-    }, 1000);
+        scheduleTick();
+      }, delay) as unknown as ReturnType<typeof setInterval>;
+    }
+
+    nextTickAt.current = Date.now() + 1000;
+    scheduleTick();
   }
 
   function stopInterval() {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
+    if (intervalRef.current !== null) {
+      clearTimeout(intervalRef.current as unknown as ReturnType<typeof setTimeout>);
       intervalRef.current = null;
     }
   }
