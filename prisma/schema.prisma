@@ -1,0 +1,263 @@
+// prisma/schema.prisma
+// Run: npx prisma db push (for dev with Supabase)
+// Run: npx prisma migrate dev (for migrations)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── AUTH TABLES (required by Auth.js PrismaAdapter) ──────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?   // null for OAuth users
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  accounts     Account[]
+  sessions     Session[]
+  pet          Pet?
+  focusSessions FocusSession[]
+  economy      Economy?
+  subscription Subscription?
+  dailyGoal    DailyGoal?
+  setupProfile SetupProfile?
+  weeklyPlans  WeeklyPlan[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── APP TABLES ───────────────────────────────────────────────────────────────
+
+// Pet — one per user
+model Pet {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  petId     Int    @default(1)  // 1=Minty, 2=Sakura, 3=Ember, 4=Bamboo
+  name      String @default("Minty")
+  stage     Stage  @default(SPROUT)
+
+  // Wellness (0-100)
+  hunger  Int @default(80)
+  mood    Int @default(90)
+  energy  Int @default(75)
+  hygiene Int @default(85)
+
+  lastCaredAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("pets")
+}
+
+enum Stage {
+  SPROUT
+  BLOOM
+  RADIANT
+  LUMINARY
+}
+
+// Economy — coins, XP, level, streak
+model Economy {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  coins       Int @default(1240)
+  xp          Int @default(340)
+  level       Int @default(1)
+  xpToNext    Int @default(500)
+
+  streak         Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastSessionAt  DateTime?
+  lastStreakDate DateTime?
+
+  totalSessions  Int @default(0)
+  totalFocusMin  Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("economy")
+}
+
+// FocusSession — each completed focus session
+model FocusSession {
+  id     String @id @default(cuid())
+  userId String
+
+  durationMin Int
+  mode        SessionMode @default(POMODORO)
+  category    String      @default("study")
+  task        String?
+  completed   Boolean     @default(true)
+
+  xpEarned    Int @default(0)
+  coinsEarned Int @default(0)
+
+  startedAt   DateTime @default(now())
+  completedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, startedAt])
+  @@map("focus_sessions")
+}
+
+enum SessionMode {
+  POMODORO
+  CUSTOM
+  FLOW
+}
+
+// DailyGoal — user's daily session target
+model DailyGoal {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  targetSessions Int      @default(3)
+  completedToday Int      @default(0)
+  goalDate       DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("daily_goals")
+}
+
+// Subscription — premium status
+model Subscription {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  plan      SubscriptionPlan   @default(FREE)
+  status    SubscriptionStatus @default(ACTIVE)
+
+  // Stripe fields (populated when STRIPE_ENABLED=true)
+  stripeCustomerId     String? @unique
+  stripeSubscriptionId String? @unique
+  stripePriceId        String?
+  stripeCurrentPeriodEnd DateTime?
+
+  // For mock/trial
+  trialEndsAt DateTime?
+  startedAt   DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM_MONTHLY
+  PREMIUM_ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+}
+
+// SetupProfile — onboarding answers
+model SetupProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  goal         String? // study | work | creative | personal
+  focusHours   String? // light | medium | intense
+  bestTime     String? // morning | afternoon | evening
+  reminderTime String? // e.g. "09:00"
+  completed    Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("setup_profiles")
+}
+
+// WeeklyPlan — AI-generated weekly plan
+model WeeklyPlan {
+  id     String @id @default(cuid())
+  userId String
+
+  goal      String
+  weekStart DateTime
+  planData  Json
+  petId     Int    @default(1)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@index([userId, weekStart])
+  @@map("weekly_plans")
+}
