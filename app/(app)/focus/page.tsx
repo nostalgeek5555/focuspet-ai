@@ -15,5 +15,5 @@ export default async function FocusPage() {
     select: { petId: true, stage: true, name: true },
   });
 
-  return <FocusClient petId={pet?.petId ?? 1} petStage={pet?.stage ?? "SPROUT"} />;
+  return <FocusClient petId={pet?.petId ?? 1} petStage={pet?.stage ?? "SPROUT"} petName={pet?.name ?? "Minty"} />;
 }

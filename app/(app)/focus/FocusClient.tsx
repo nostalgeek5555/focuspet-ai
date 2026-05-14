@@ -15,7 +15,10 @@ import Button from "@/components/ui/Button";
 interface FocusClientProps {
   petId:    number;
   petStage: Stage;
+  petName:  string;
 }
+
+const PET_EMOJI: Record<number, string> = { 1: "🐻", 2: "🐰", 3: "🦊", 4: "🐼" };
 
 const DURATIONS = [15, 25, 50] as const;
 const CATEGORIES = [
@@ -25,12 +28,14 @@ const CATEGORIES = [
   { value: "reading",  emoji: "📚", label: "Reading"  },
 ] as const;
 
-export default function FocusClient({ petId, petStage }: FocusClientProps) {
+export default function FocusClient({ petId, petStage, petName }: FocusClientProps) {
   useTimer(); // drives the countdown
 
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [aiInsight, setAiInsight] = useState<string | null>(null);
+
+  const petEmoji = PET_EMOJI[petId] ?? "🐾";
 
   const phase     = useFocusStore((s) => s.phase);
   const remaining = useFocusStore((s) => s.remainingSeconds);
@@ -60,17 +65,15 @@ export default function FocusClient({ petId, petStage }: FocusClientProps) {
 
   // When phase transitions to "done", save to DB
   useEffect(() => {
-    if (phase !== "done" || reward) return; // already handled
+    if (phase !== "done" || reward) return;
 
     const xp    = calculateRewards(dur).xp;
     const coins = calculateRewards(dur).coins;
 
-    // Optimistic UI update
     addXP(xp);
     addCoins(coins);
     setReward({ xp, coins, moodBoost: calculateRewards(dur).moodBoost });
 
-    // Persist to DB
     startTransition(async () => {
       const result = await completeSessionAction({ durationMin: dur, mode, category, task });
       if (!result.success) {
@@ -80,15 +83,18 @@ export default function FocusClient({ petId, petStage }: FocusClientProps) {
       }
     });
 
-    // Fetch AI insight
+    const controller = new AbortController();
     fetch("/api/ai/insights", {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ durationMin: dur, category }),
+      signal:  controller.signal,
     })
       .then((r) => r.json())
       .then((d) => setAiInsight(d.insight ?? null))
-      .catch(() => null);
+      .catch((e) => { if (e.name !== "AbortError") console.error(e); });
+
+    return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -217,7 +223,7 @@ export default function FocusClient({ petId, petStage }: FocusClientProps) {
           <PetSVG width={100} height={107} petId={petId} stage={petStage} studying />
         </div>
 
-        <p className="text-[11px] text-white/30 font-semibold">🐻 Minty is studying with you</p>
+        <p className="text-[11px] text-white/30 font-semibold">{petEmoji} {petName} is studying with you</p>
 
         {/* Controls */}
         <div className="flex gap-3">
