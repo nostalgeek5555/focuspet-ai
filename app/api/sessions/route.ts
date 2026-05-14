@@ -11,8 +11,10 @@ export async function GET(req: Request) {
   if (!session?.user?.id) return apiError("Unauthorized", 401);
 
   const { searchParams } = new URL(req.url);
-  const take = Math.min(50, parseInt(searchParams.get("limit") ?? "10"));
-  const skip = parseInt(searchParams.get("offset") ?? "0");
+  const rawLimit  = parseInt(searchParams.get("limit")  ?? "10", 10);
+  const rawOffset = parseInt(searchParams.get("offset") ?? "0",  10);
+  const take = Math.min(50, Math.max(1, isNaN(rawLimit)  ? 10 : rawLimit));
+  const skip = Math.max(0,              isNaN(rawOffset) ? 0  : rawOffset);
 
   const [sessions, total] = await Promise.all([
     db.focusSession.findMany({

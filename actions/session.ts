@@ -19,7 +19,7 @@ import { PET_PROFILES } from "@/types";
 const completeSessionSchema = z.object({
   durationMin: z.number().int().min(1).max(180),
   mode:        z.enum(["POMODORO", "CUSTOM", "FLOW"]).default("POMODORO"),
-  category:    z.string().default("study"),
+  category:    z.enum(["study", "work", "creative", "reading"]).default("study"),
   task:        z.string().max(200).optional(),
 });
 
