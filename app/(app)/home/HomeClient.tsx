@@ -28,6 +28,13 @@ const CATEGORY_ICONS: Record<string, string> = {
   reading:  "📚",
 };
 
+const NEXT_STAGE: Record<string, { label: string; level: number }> = {
+  SPROUT:   { label: STAGE_LABELS.BLOOM,    level: 10  },
+  BLOOM:    { label: STAGE_LABELS.RADIANT,  level: 25  },
+  RADIANT:  { label: STAGE_LABELS.LUMINARY, level: 50  },
+  LUMINARY: { label: "Max Stage",           level: 999 },
+};
+
 const CARE_ACTIONS = [
   { action: "feed"  as const, emoji: "🍎", label: "Feed"  },
   { action: "play"  as const, emoji: "🎾", label: "Play"  },
@@ -57,9 +64,26 @@ export default function HomeClient({
     else setGreeting("Good evening");
   }, []);
 
+  const [clockTime, setClockTime] = useState("");
+  useEffect(() => {
+    function updateClock() {
+      setClockTime(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    }
+    updateClock();
+    const id = setInterval(updateClock, 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const activePet  = petState.pet ?? pet;
   const activeEcon = economyData ?? economy;
   const wellness   = activePet ? getWellnessState(activePet) : "happy";
+
+  const currentStage   = activePet?.stage ?? "SPROUT";
+  const nextStage      = NEXT_STAGE[currentStage];
+  const evolveProgress = nextStage.level < 999
+    ? Math.min(100, ((activeEcon?.level ?? 1) / nextStage.level) * 100)
+    : 100;
+  const levelsLeft     = Math.max(0, nextStage.level - (activeEcon?.level ?? 1));
 
   const wellnessLabel: Record<string, string> = {
     happy:    "😊 Happy",
@@ -68,7 +92,7 @@ export default function HomeClient({
     critical: "💀 Critical",
   };
 
-  const goalPct = dailyGoal
+  const goalPct = dailyGoal && dailyGoal.targetSessions > 0
     ? Math.min(100, (dailyGoal.completedToday / dailyGoal.targetSessions) * 100)
     : 0;
 
@@ -81,7 +105,7 @@ export default function HomeClient({
     <div className="flex flex-col h-full overflow-y-auto bg-[#F5F5F0]">
       {/* Status bar */}
       <div className="flex justify-between items-center px-5 pt-8 pb-1 flex-shrink-0">
-        <span className="text-[11px] font-extrabold text-gray-400">9:41</span>
+        <span className="text-[11px] font-extrabold text-gray-400">{clockTime}</span>
         <Link
           href="/shop"
           className="flex items-center gap-1.5 bg-[#FEF3CD] px-3 py-1.5 rounded-full"
@@ -141,13 +165,21 @@ export default function HomeClient({
             <div className="flex justify-between items-center mb-1.5">
               <div className="flex items-center gap-1.5">
                 <span className="text-[11px] font-extrabold text-gray-500">Evolving to</span>
-                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FDE8F8] text-[#7C2D6F]">🌸 Bloom</span>
+                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FDE8F8] text-[#7C2D6F]">
+                  {nextStage.label}
+                </span>
               </div>
-              <span className="text-[11px] font-extrabold text-teal-400">Lv.10 required</span>
+              {nextStage.level < 999 && (
+                <span className="text-[11px] font-extrabold text-teal-400">
+                  Lv.{nextStage.level} required
+                </span>
+              )}
             </div>
-            <ProgressBar value={(activeEcon?.level ?? 1) / 10 * 100} height={6} />
+            <ProgressBar value={evolveProgress} height={6} />
             <p className="text-[10px] text-gray-300 font-semibold mt-1">
-              {Math.max(0, 10 - (activeEcon?.level ?? 1))} more levels to evolve
+              {levelsLeft > 0
+                ? `${levelsLeft} more level${levelsLeft !== 1 ? "s" : ""} to evolve`
+                : currentStage === "LUMINARY" ? "Maximum stage reached! 👑" : "Ready to evolve!"}
             </p>
           </div>
 
